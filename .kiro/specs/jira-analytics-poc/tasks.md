@@ -30,7 +30,7 @@
   - Test API token authentication
   - _Requirements: 1.1_
 
-- [ ] 4. Implement rate limiting and retry logic
+- [x] 4. Implement rate limiting and retry logic
   - Create rate limiter decorator for JIRA API requests using asyncio
   - Implement exponential backoff with jitter for 429 responses
   - Implement retry logic for 5xx errors with max retry count using tenacity library
@@ -44,7 +44,7 @@
   - Test rate limit headers are respected
   - _Requirements: 5.1, 5.2, 5.3_
 
-- [ ] 5. Implement JIRA API client for issue fetching
+- [-] 5. Implement JIRA API client for issue fetching
   - Create JiraClient class with httpx AsyncClient
   - Create async method to fetch single issue with expand=changelog
   - Create async method to search issues with JQL and pagination
