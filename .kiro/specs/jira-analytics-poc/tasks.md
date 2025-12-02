@@ -16,7 +16,7 @@
   - Add indexes for performance (issue_id, project, status, assignee, updated_at, etc.)
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
 
-- [ ] 3. Implement JIRA connector authentication and configuration
+- [x] 3. Implement JIRA connector authentication and configuration
   - Create ConnectorConfig Pydantic model and configuration loader from environment variables
   - Implement OAuth 2.0 authentication flow using httpx
   - Implement API token authentication as alternative
