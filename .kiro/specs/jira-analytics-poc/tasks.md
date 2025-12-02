@@ -9,7 +9,7 @@
   - Create .env.example file for configuration
   - _Requirements: 1.1, 16.1_
 
-- [ ] 2. Implement database schema and migrations
+- [x] 2. Implement database schema and migrations
   - Create SQL migration files for issues, changelogs, comments, sprints, issue_sprint_history, signals, and sync_checkpoints tables
   - Implement database connection module with psycopg2 connection pooling
   - Create migration runner Python script using psycopg2

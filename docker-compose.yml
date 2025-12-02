@@ -48,6 +48,7 @@ services:
     networks:
       - analytics-network
 
+
   metabase:
     image: metabase/metabase:latest
     container_name: jira-analytics-metabase
@@ -90,11 +91,11 @@ services:
       - POLL_INTERVAL_MINUTES=${POLL_INTERVAL_MINUTES:-15}
       - BATCH_SIZE=${BATCH_SIZE:-100}
       - MAX_RETRIES=${MAX_RETRIES:-3}
-      - POSTGRES_HOST=postgres
-      - POSTGRES_PORT=5432
-      - POSTGRES_DB=jira_analytics
-      - POSTGRES_USER=analytics_user
-      - POSTGRES_PASSWORD=analytics_pass
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=jira_analytics
+      - DB_USER=analytics_user
+      - DB_PASSWORD=analytics_pass
       - OPENSEARCH_HOST=opensearch
       - OPENSEARCH_PORT=9200
     ports:
@@ -113,6 +114,7 @@ volumes:
   postgres_data:
   opensearch_data:
   metabase_data:
+  pgadmin_data:
 
 networks:
   analytics-network:

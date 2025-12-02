@@ -65,7 +65,14 @@ docker-compose up -d postgres opensearch metabase
 
 5. Run database migrations:
 ```bash
-python -m src.storage.migrations
+# Option 1: Use the setup script (recommended)
+./scripts/setup_database.sh
+
+# Option 2: Run migrations directly
+python -m src.storage.migrations migrate
+
+# Check migration status
+python -m src.storage.migrations status
 ```
 
 6. Start the connector service:
