@@ -28,9 +28,57 @@ Handles authentication with JIRA:
   - `get_auth_headers()`: Get authentication headers for API requests
   - `health_check()`: Verify connectivity to JIRA
 
+### `rate_limiter.py`
+
+Provides rate limiting and retry logic:
+
+- `RateLimiter`: Tracks and enforces rate limits
+- `JiraApiClient`: HTTP client with rate limiting and retry logic
+- `rate_limited_request()`: Decorator for rate-limited requests
+- Handles 429 rate limit responses with exponential backoff
+- Retries 5xx server errors with exponential backoff
+
+### `client.py`
+
+High-level JIRA API client:
+
+- `JiraClient`: Main client for JIRA operations
+  - `fetch_issue()`: Fetch a single issue with changelog
+  - `search_issues()`: Search issues using JQL with pagination
+  - `health_check()`: Verify JIRA connectivity
+  - Comprehensive error logging with response codes and context
+  - TLS enforcement for all requests
+
 ## Usage
 
-### Basic Usage
+### Basic Usage with JiraClient
+
+```python
+from src.connector import load_config_from_env, JiraClient
+
+# Load configuration
+config = load_config_from_env()
+
+# Create client (use as async context manager)
+async with JiraClient(config) as client:
+    # Fetch a single issue
+    issue = await client.fetch_issue('PROJ-123')
+    print(f"Issue: {issue['fields']['summary']}")
+    
+    # Search issues with JQL
+    results = await client.search_issues(
+        jql='project = PROJ AND status = "In Progress"',
+        start_at=0,
+        max_results=50
+    )
+    print(f"Found {results['total']} issues")
+    
+    # Health check
+    health = await client.health_check()
+    print(f"Status: {health['status']}")
+```
+
+### Low-Level Authentication Usage
 
 ```python
 from src.connector import load_config_from_env, JiraAuthenticator
@@ -136,13 +184,20 @@ API tokens are simpler to set up and use. They're suitable for development and t
 Run the unit tests:
 
 ```bash
-pytest tests/test_connector_config.py tests/test_connector_auth.py -v
+pytest tests/test_connector_config.py tests/test_connector_auth.py tests/test_connector_client.py -v
 ```
 
-Run the demo script:
+Run the demo scripts:
 
 ```bash
+# Authentication demo
 python examples/connector_demo.py
+
+# Client demo (fetch and search issues)
+python examples/client_demo.py
+
+# Rate limiter demo
+python examples/rate_limiter_demo.py
 ```
 
 ## Requirements Validation
@@ -150,9 +205,18 @@ python examples/connector_demo.py
 This implementation satisfies the following requirements:
 
 - **Requirement 1.1**: Authenticates with JIRA using OAuth 2.0 or API tokens
+- **Requirement 1.2**: Fetches core fields (issue key, type, summary, description, status, created, updated, resolution, priority, labels, components)
+- **Requirement 1.3**: Fetches user fields (reporter, assignee, watchers)
+- **Requirement 1.4**: Expands changelog to retrieve full history
+- **Requirement 1.5**: Includes comments with body, author, and created timestamp
+- **Requirement 1.6**: Includes sprint history and issue links
+- **Requirement 5.1**: Handles 429 rate limit responses with exponential backoff and jitter
+- **Requirement 5.2**: Retries 5xx server errors with exponential backoff
+- **Requirement 5.3**: Respects Atlassian rate limit headers
+- **Requirement 5.4**: Comprehensive error logging with response codes and context
 - **Requirement 16.1**: Credentials stored securely in environment variables
 - **Requirement 16.2**: Supports least-privilege JIRA accounts
-- **Requirement 16.3**: Uses TLS for all API requests (enforced in health check)
+- **Requirement 16.3**: Uses TLS for all API requests (verify=True in httpx)
 
 ## Error Handling
 

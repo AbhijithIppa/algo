@@ -15,6 +15,7 @@ from .rate_limiter import (
     calculate_backoff_with_jitter,
     handle_rate_limit_response
 )
+from .client import JiraClient
 
 __all__ = [
     'ConnectorConfig',
@@ -27,4 +28,5 @@ __all__ = [
     'rate_limited_request',
     'calculate_backoff_with_jitter',
     'handle_rate_limit_response',
+    'JiraClient',
 ]

@@ -55,11 +55,17 @@ class JiraAuthenticator:
         if not self.config.credentials.api_token:
             raise ValueError("API token not configured")
         
+        if not self.config.credentials.email:
+            raise ValueError("Email not configured for API token authentication")
+        
         # JIRA Cloud uses email + API token with Basic auth
-        # For simplicity, we'll use Bearer token format
-        # In production, you'd use: base64(email:api_token)
+        # Format: base64(email:api_token)
+        import base64
+        credentials = f"{self.config.credentials.email}:{self.config.credentials.api_token}"
+        encoded_credentials = base64.b64encode(credentials.encode()).decode()
+        
         return {
-            'Authorization': f'Bearer {self.config.credentials.api_token}',
+            'Authorization': f'Basic {encoded_credentials}',
             'Content-Type': 'application/json',
             'Accept': 'application/json'
         }

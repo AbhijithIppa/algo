@@ -17,8 +17,9 @@ class Credentials(BaseModel):
     client_id: Optional[str] = None
     client_secret: Optional[str] = None
     api_token: Optional[str] = None
+    email: Optional[str] = None  # Email for API token authentication
     
-    @field_validator('client_id', 'client_secret', 'api_token')
+    @field_validator('client_id', 'client_secret', 'api_token', 'email')
     @classmethod
     def strip_whitespace(cls, v: Optional[str]) -> Optional[str]:
         """Strip whitespace from credential strings."""
@@ -68,6 +69,8 @@ class ConnectorConfig(BaseModel):
         elif self.auth_type == 'api_token':
             if not self.credentials.api_token:
                 raise ValueError("API token authentication requires api_token")
+            if not self.credentials.email:
+                raise ValueError("API token authentication requires email")
 
 
 def load_config_from_env() -> ConnectorConfig:
@@ -106,7 +109,8 @@ def load_config_from_env() -> ConnectorConfig:
     credentials = Credentials(
         client_id=os.getenv('JIRA_CLIENT_ID'),
         client_secret=os.getenv('JIRA_CLIENT_SECRET'),
-        api_token=os.getenv('JIRA_API_TOKEN')
+        api_token=os.getenv('JIRA_API_TOKEN'),
+        email=os.getenv('JIRA_EMAIL')
     )
     
     # Build config object
