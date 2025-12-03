@@ -16,7 +16,10 @@ def api_token_config():
     return ConnectorConfig(
         jira_base_url="https://test.atlassian.net",
         auth_type="api_token",
-        credentials=Credentials(api_token="test_api_token"),
+        credentials=Credentials(
+            api_token="test_api_token",
+            email="test@example.com"
+        ),
         projects=["PROJ1"],
         webhook_secret="webhook_secret"
     )
@@ -47,7 +50,8 @@ class TestJiraAuthenticator:
         headers = await authenticator.get_auth_headers()
         
         assert 'Authorization' in headers
-        assert headers['Authorization'] == 'Bearer test_api_token'
+        # API token auth uses Basic authentication with email:token
+        assert headers['Authorization'].startswith('Basic ')
         assert headers['Content-Type'] == 'application/json'
         assert headers['Accept'] == 'application/json'
     

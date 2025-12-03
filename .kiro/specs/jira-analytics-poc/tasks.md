@@ -77,7 +77,7 @@
   - Test empty changelog arrays processed without errors
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
 
-- [ ] 7. Implement analytics store operations
+- [x] 7. Implement analytics store operations
   - Create AnalyticsStore class with psycopg2 connection pool
   - Implement upsert_issue() with ON CONFLICT DO UPDATE on issue_id
   - Implement insert_changelogs() with batch insert using execute_batch and unique constraint handling
@@ -103,7 +103,7 @@
   - Test unique constraint on changelogs prevents duplicates
   - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5_
 
-- [ ] 8. Implement checkpoint management
+- [x] 8. Implement checkpoint management
   - Create methods to get/set checkpoint timestamp per project
   - Implement checkpoint persistence in sync_checkpoints table
   - Add checkpoint initialization for new projects
@@ -128,7 +128,7 @@
   - Test batch writes group records efficiently
   - _Requirements: 2.1, 2.2, 2.3, 2.4_
 
-- [ ] 10. Implement webhook handler
+- [x] 10. Implement webhook handler
   - Create POST /webhook endpoint with FastAPI
   - Implement webhook signature validation using HMAC
   - Parse webhook event payload (jira:issue_created, jira:issue_updated, comment_created, comment_updated)
@@ -147,7 +147,7 @@
   - Test invalid signatures are rejected
   - _Requirements: 3.1, 3.2, 3.3_
 
-- [ ] 11. Implement delta polling
+- [-] 11. Implement delta polling
   - Create async delta_poll() method that queries issues with updated >= checkpoint
   - Implement periodic scheduling using asyncio and APScheduler
   - Deduplicate against existing records before upserting

@@ -15,7 +15,10 @@ def test_config():
     return ConnectorConfig(
         jira_base_url="https://test.atlassian.net",
         auth_type="api_token",
-        credentials=Credentials(api_token="test_api_token"),
+        credentials=Credentials(
+            api_token="test_api_token",
+            email="test@example.com"
+        ),
         projects=["PROJ1"],
         webhook_secret="webhook_secret",
         batch_size=50,
