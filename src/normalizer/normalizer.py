@@ -7,7 +7,7 @@ the normalized schema defined in models.py.
 
 import logging
 from typing import Dict, Any, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from .models import (
     NormalizedIssue,
     User,
@@ -373,7 +373,7 @@ def normalize_issue(raw_jira_issue: Dict[str, Any]) -> NormalizedIssue:
         created_at = parse_timestamp(created_str)
         if not created_at:
             logger.warning(f"Issue {issue_id} has invalid created timestamp, using current time")
-            created_at = datetime.now()
+            created_at = datetime.now(timezone.utc)
         
         updated_str = fields.get('updated')
         updated_at = parse_timestamp(updated_str)

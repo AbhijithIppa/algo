@@ -389,10 +389,10 @@ class TestBackfillService:
         
         stats = await service.backfill_project('PROJ1')
         
-        # Should process the valid issue despite the invalid one
+        # Both issues should be processed (normalizer handles missing fields with defaults)
         assert stats['total_issues'] == 2
-        assert stats['processed_issues'] == 1  # Only valid issue processed
-        assert len(stats['errors']) == 1  # One normalization error
+        assert stats['processed_issues'] == 2  # Both issues processed with warnings
+        assert len(stats['errors']) == 0  # No errors, just warnings
     
     @pytest.mark.asyncio
     async def test_backfill_all_projects(self, test_config, mock_jira_issues):

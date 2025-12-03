@@ -158,7 +158,7 @@ class TestConnectorConfig:
         config = ConnectorConfig(
             jira_base_url="https://test.atlassian.net",
             auth_type="api_token",
-            credentials=Credentials(api_token="test_token"),
+            credentials=Credentials(api_token="test_token", email="test@example.com"),
             projects=["PROJ1"],
             webhook_secret="secret"
         )
@@ -235,6 +235,8 @@ class TestLoadConfigFromEnv:
     
     def test_load_config_missing_base_url_raises_error(self, monkeypatch):
         """Test that missing base URL raises error."""
+        # Mock load_dotenv to prevent loading from .env file
+        monkeypatch.setattr('src.connector.config.load_dotenv', lambda: None)
         monkeypatch.delenv('JIRA_BASE_URL', raising=False)
         
         with pytest.raises(ValueError, match="JIRA_BASE_URL"):
@@ -242,9 +244,12 @@ class TestLoadConfigFromEnv:
     
     def test_load_config_missing_projects_raises_error(self, monkeypatch):
         """Test that missing projects raises error."""
+        # Mock load_dotenv to prevent loading from .env file
+        monkeypatch.setattr('src.connector.config.load_dotenv', lambda: None)
         monkeypatch.setenv('JIRA_BASE_URL', 'https://test.atlassian.net')
         monkeypatch.setenv('JIRA_AUTH_TYPE', 'api_token')
         monkeypatch.setenv('JIRA_API_TOKEN', 'test_token')
+        monkeypatch.setenv('JIRA_EMAIL', 'test@example.com')
         monkeypatch.delenv('JIRA_PROJECTS', raising=False)
         monkeypatch.setenv('WEBHOOK_SECRET', 'webhook_secret')
         

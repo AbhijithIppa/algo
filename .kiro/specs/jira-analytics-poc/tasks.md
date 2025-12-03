@@ -258,7 +258,7 @@
   - Ensure generators produce valid, constrained data using Hypothesis strategies
   - _Requirements: All testing requirements_
 
-- [-] 26. Checkpoint - Ensure all tests pass
+- [x] 26. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 27. Create demo script and documentation

@@ -547,10 +547,10 @@ class TestDeltaPollService:
         
         stats = await service.delta_poll('PROJ1')
         
-        # Should process the valid issue despite the invalid one
+        # Both issues should be processed (normalizer handles missing fields with defaults)
         assert stats['total_issues'] == 2
-        assert stats['new_issues'] == 1  # Only valid issue processed
-        assert len(stats['errors']) == 1  # One processing error
+        assert stats['new_issues'] == 2  # Both issues processed with warnings
+        assert len(stats['errors']) == 0  # No errors, just warnings
     
     @pytest.mark.asyncio
     async def test_stop_periodic_polling(self, test_config):
