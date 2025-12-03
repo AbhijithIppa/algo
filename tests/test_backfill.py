@@ -90,14 +90,25 @@ class TestBackfillService:
     @pytest.mark.asyncio
     async def test_initialization(self, test_config):
         """Test BackfillService initialization."""
-        service = BackfillService(test_config)
-        
-        assert service.config == test_config
-        assert service.client is not None
-        assert service.store is not None
-        assert service._client_owned is True
-        
-        await service.close()
+        # Mock the JiraClient and AnalyticsStore to avoid real connections
+        with patch('src.connector.backfill.JiraClient') as mock_client_class, \
+             patch('src.connector.backfill.AnalyticsStore') as mock_store_class:
+            
+            mock_client = MagicMock()
+            mock_client.close = AsyncMock()
+            mock_client_class.return_value = mock_client
+            
+            mock_store = MagicMock()
+            mock_store_class.return_value = mock_store
+            
+            service = BackfillService(test_config)
+            
+            assert service.config == test_config
+            assert service.client is not None
+            assert service.store is not None
+            assert service._client_owned is True
+            
+            await service.close()
     
     @pytest.mark.asyncio
     async def test_initialization_with_custom_client_and_store(self, test_config):
@@ -117,34 +128,64 @@ class TestBackfillService:
     @pytest.mark.asyncio
     async def test_context_manager(self, test_config):
         """Test BackfillService as async context manager."""
-        async with BackfillService(test_config) as service:
-            assert service is not None
-            assert service.config == test_config
+        with patch('src.connector.backfill.JiraClient') as mock_client_class, \
+             patch('src.connector.backfill.AnalyticsStore') as mock_store_class:
+            
+            mock_client = MagicMock()
+            mock_client.close = AsyncMock()
+            mock_client_class.return_value = mock_client
+            
+            mock_store = MagicMock()
+            mock_store_class.return_value = mock_store
+            
+            async with BackfillService(test_config) as service:
+                assert service is not None
+                assert service.config == test_config
     
     @pytest.mark.asyncio
     async def test_build_jql_query_basic(self, test_config):
         """Test JQL query construction."""
-        service = BackfillService(test_config)
-        
-        jql = service._build_jql_query('PROJ1')
-        
-        assert 'project = PROJ1' in jql
-        assert 'ORDER BY updated ASC' in jql
-        
-        await service.close()
+        with patch('src.connector.backfill.JiraClient') as mock_client_class, \
+             patch('src.connector.backfill.AnalyticsStore') as mock_store_class:
+            
+            mock_client = MagicMock()
+            mock_client.close = AsyncMock()
+            mock_client_class.return_value = mock_client
+            
+            mock_store = MagicMock()
+            mock_store_class.return_value = mock_store
+            
+            service = BackfillService(test_config)
+            
+            jql = service._build_jql_query('PROJ1')
+            
+            assert 'project = PROJ1' in jql
+            assert 'ORDER BY updated ASC' in jql
+            
+            await service.close()
     
     @pytest.mark.asyncio
     async def test_build_jql_query_with_filter(self, test_config):
         """Test JQL query construction with additional filter."""
-        service = BackfillService(test_config)
-        
-        jql = service._build_jql_query('PROJ1', 'status = "In Progress"')
-        
-        assert 'project = PROJ1' in jql
-        assert 'status = "In Progress"' in jql
-        assert 'ORDER BY updated ASC' in jql
-        
-        await service.close()
+        with patch('src.connector.backfill.JiraClient') as mock_client_class, \
+             patch('src.connector.backfill.AnalyticsStore') as mock_store_class:
+            
+            mock_client = MagicMock()
+            mock_client.close = AsyncMock()
+            mock_client_class.return_value = mock_client
+            
+            mock_store = MagicMock()
+            mock_store_class.return_value = mock_store
+            
+            service = BackfillService(test_config)
+            
+            jql = service._build_jql_query('PROJ1', 'status = "In Progress"')
+            
+            assert 'project = PROJ1' in jql
+            assert 'status = "In Progress"' in jql
+            assert 'ORDER BY updated ASC' in jql
+            
+            await service.close()
     
     @pytest.mark.asyncio
     async def test_backfill_project_no_issues(self, test_config):
