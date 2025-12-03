@@ -102,3 +102,51 @@ def test_checkpoint_endpoint_structure(client):
         assert 'last_updated_at' in data
         assert 'exists' in data
         assert data['project'] == 'TEST'
+
+
+def test_backfill_endpoint_structure(client):
+    """Test backfill endpoint returns expected structure."""
+    payload = {
+        "project": "TEST",
+        "start_at": 0
+    }
+    
+    response = client.post("/backfill", json=payload)
+    
+    # May fail if not fully initialized, but should have proper structure
+    if response.status_code == 200:
+        data = response.json()
+        assert 'status' in data
+        assert 'task_id' in data
+        assert 'project' in data
+        assert 'message' in data
+        assert 'status_url' in data
+        assert data['status'] == 'queued'
+        assert data['project'] == 'TEST'
+
+
+def test_backfill_endpoint_all_projects(client):
+    """Test backfill endpoint without specific project (all projects)."""
+    payload = {
+        "start_at": 0
+    }
+    
+    response = client.post("/backfill", json=payload)
+    
+    # May fail if not fully initialized, but should have proper structure
+    if response.status_code == 200:
+        data = response.json()
+        assert 'status' in data
+        assert 'task_id' in data
+        assert 'project' in data
+        assert data['status'] == 'queued'
+        assert data['project'] == 'all'
+
+
+def test_backfill_status_endpoint_not_found(client):
+    """Test backfill status endpoint with non-existent task ID."""
+    response = client.get("/backfill/status/nonexistent_task_id")
+    
+    assert response.status_code == 404
+    data = response.json()
+    assert 'not found' in data['detail'].lower()

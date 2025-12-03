@@ -102,14 +102,36 @@ curl -X POST http://localhost:8000/backfill \
 3. Select events: `jira:issue_created`, `jira:issue_updated`, `comment_created`, `comment_updated`
 4. Set the webhook secret in your `.env` file
 
-### Dashboard Access
+### Dashboard Setup
 
-Access Metabase at http://localhost:3000 and connect to the PostgreSQL database:
-- Host: `postgres`
+1. **Verify Setup**
+   ```bash
+   python scripts/setup_metabase.py
+   ```
+   This will check connectivity and export pre-built queries.
+
+2. **Quick Start** (5 minutes)
+   - Follow the [Quick Start Guide](docs/METABASE_QUICK_START.md)
+   - Access Metabase at http://localhost:3000
+   - Use pre-built queries from `metabase_queries.json`
+
+3. **Detailed Setup**
+   - See [Complete Metabase Setup Guide](docs/METABASE_SETUP.md)
+   - Includes all dashboard questions and configuration
+
+**Connection Details:**
+- Host: `postgres` (or `localhost` if running Metabase outside Docker)
 - Port: `5432`
 - Database: `jira_analytics`
 - Username: `analytics_user`
 - Password: `analytics_pass`
+
+**Dashboard Features:**
+- Top-row metrics: Untriaged count, avg cycle time, blocked hours/week, reopen rate
+- Per-assignee metrics: Throughput, stalled tickets
+- Risk indicators: Blocked issues, longest-blocked issues
+- Filters: Project, Sprint, Assignee
+- Auto-refresh: Configurable (recommended: 5 minutes)
 
 ## Testing
 

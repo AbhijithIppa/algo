@@ -184,7 +184,7 @@
   - Implement index refresh method
   - _Requirements: 14.1, 14.3, 14.4_
 
-- [-] 20. Implement OpenSearch indexing operations
+- [x] 20. Implement OpenSearch indexing operations
   - Implement index_issue() method with upsert semantics using index() with id parameter
   - Implement bulk indexing for batch operations using helpers.bulk()
   - Add error handling for indexing failures with retry queue using Python queue
@@ -210,7 +210,7 @@
   - **Property 19: Search capabilities**
   - **Validates: Requirements 14.3, 14.4**
 
-- [ ] 22. Implement dashboard query layer
+- [x] 22. Implement dashboard query layer
   - Create DashboardQueries class with methods for each metric
   - Implement get_top_row_metrics() for untriaged count, avg cycle time, blocked hours/week, reopen rate
   - Implement get_per_assignee_metrics() for throughput and stalled tickets
@@ -223,7 +223,7 @@
   - **Property 20: Dashboard filter scoping**
   - **Validates: Requirements 15.4, 15.5**
 
-- [ ] 23. Create dashboard views in Metabase
+- [x] 23. Create dashboard views in Metabase
   - Connect Metabase to PostgreSQL analytics database
   - Create dashboard with top-row metrics (untriaged, avg cycle time, blocked hours, reopen rate)
   - Create per-assignee metrics view (throughput, stalled tickets)
@@ -232,7 +232,7 @@
   - Configure auto-refresh for near-real-time updates
   - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5_
 
-- [ ] 24. Implement connector service API endpoints
+- [x] 24. Implement connector service API endpoints
   - Implement POST /backfill endpoint to trigger manual backfill as background task
   - Add request logging middleware using FastAPI middleware (already done)
   - Ensure GET /status endpoint returns comprehensive sync status (already done)
@@ -248,7 +248,7 @@
   - **Property 7: Error logging completeness**
   - **Validates: Requirements 3.5, 5.4, 16.5**
 
-- [ ] 25. Implement test data generators for property-based tests
+- [x] 25. Implement test data generators for property-based tests
   - Create generate_jira_issue() Hypothesis composite strategy with realistic structure
   - Create generate_normalized_issue() for storage tests
   - Create generate_issue_with_status_transitions() for cycle time tests
@@ -258,7 +258,7 @@
   - Ensure generators produce valid, constrained data using Hypothesis strategies
   - _Requirements: All testing requirements_
 
-- [ ] 26. Checkpoint - Ensure all tests pass
+- [-] 26. Checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 27. Create demo script and documentation

@@ -1,0 +1,42 @@
+{
+  "untriaged_count": {
+    "name": "Untriaged Issue Count",
+    "description": "Count of issues in To Do status missing priority, labels, or estimates",
+    "sql": "SELECT \n  COUNT(*) AS untriaged_count\nFROM issues\nWHERE status = 'To Do'\n  AND (\n    priority IS NULL \n    OR priority = '' \n    OR ARRAY_LENGTH(labels, 1) IS NULL\n  )\n  [[AND project = {{project}}]]\n  [[AND assignee_id = {{assignee}}]]\n  [[AND EXISTS (\n    SELECT 1 FROM issue_sprint_history ish\n    WHERE ish.issue_id = issues.issue_id\n      AND ish.sprint_id = {{sprint}}\n  )]]"
+  },
+  "avg_cycle_time": {
+    "name": "Average Cycle Time (30 Days)",
+    "description": "Average time from In Progress to Done in the last 30 days",
+    "sql": "WITH status_changes AS (\n  SELECT \n    c.issue_id,\n    MIN(CASE WHEN c.field = 'status' AND c.to_val = 'In Progress' THEN c.at END) AS started_at,\n    MIN(CASE WHEN c.field = 'status' AND c.to_val IN ('Done', 'Resolved', 'Closed') THEN c.at END) AS done_at\n  FROM changelogs c\n  INNER JOIN issues i ON c.issue_id = i.issue_id\n  WHERE c.field = 'status'\n    AND c.at >= NOW() - INTERVAL '30 days'\n    [[AND i.project = {{project}}]]\n    [[AND i.assignee_id = {{assignee}}]]\n    [[AND EXISTS (\n      SELECT 1 FROM issue_sprint_history ish\n      WHERE ish.issue_id = i.issue_id\n        AND ish.sprint_id = {{sprint}}\n    )]]\n  GROUP BY c.issue_id\n)\nSELECT \n  ROUND(AVG(EXTRACT(EPOCH FROM (done_at - started_at)) / 3600)::numeric, 2) AS avg_cycle_time_hours\nFROM status_changes\nWHERE started_at IS NOT NULL AND done_at IS NOT NULL"
+  },
+  "blocked_hours_per_week": {
+    "name": "Blocked Hours Per Week",
+    "description": "Average hours per week spent in Blocked status (last 30 days)",
+    "sql": "WITH status_periods AS (\n  SELECT \n    c.issue_id,\n    c.at AS start_time,\n    LEAD(c.at) OVER (PARTITION BY c.issue_id ORDER BY c.at) AS end_time,\n    c.to_val AS status\n  FROM changelogs c\n  INNER JOIN issues i ON c.issue_id = i.issue_id\n  WHERE c.field = 'status'\n    AND c.at >= NOW() - INTERVAL '30 days'\n    [[AND i.project = {{project}}]]\n    [[AND i.assignee_id = {{assignee}}]]\n    [[AND EXISTS (\n      SELECT 1 FROM issue_sprint_history ish\n      WHERE ish.issue_id = i.issue_id\n        AND ish.sprint_id = {{sprint}}\n    )]]\n)\nSELECT \n  ROUND(\n    (COALESCE(\n      SUM(EXTRACT(EPOCH FROM (COALESCE(end_time, NOW()) - start_time)) / 3600),\n      0\n    ) / (30.0 / 7.0))::numeric,\n    2\n  ) AS blocked_hours_per_week\nFROM status_periods\nWHERE status = 'Blocked'"
+  },
+  "reopen_rate": {
+    "name": "Reopen Rate",
+    "description": "Percentage of resolved issues that were reopened (last 30 days)",
+    "sql": "WITH reopened AS (\n  SELECT DISTINCT c.issue_id\n  FROM changelogs c\n  INNER JOIN issues i ON c.issue_id = i.issue_id\n  WHERE c.field = 'status'\n    AND c.from_val IN ('Done', 'Resolved', 'Closed')\n    AND c.to_val NOT IN ('Done', 'Resolved', 'Closed')\n    AND c.at >= NOW() - INTERVAL '30 days'\n    [[AND i.project = {{project}}]]\n    [[AND i.assignee_id = {{assignee}}]]\n    [[AND EXISTS (\n      SELECT 1 FROM issue_sprint_history ish\n      WHERE ish.issue_id = i.issue_id\n        AND ish.sprint_id = {{sprint}}\n    )]]\n),\nresolved AS (\n  SELECT DISTINCT c.issue_id\n  FROM changelogs c\n  INNER JOIN issues i ON c.issue_id = i.issue_id\n  WHERE c.field = 'status'\n    AND c.to_val IN ('Done', 'Resolved', 'Closed')\n    AND c.at >= NOW() - INTERVAL '30 days'\n    [[AND i.project = {{project}}]]\n    [[AND i.assignee_id = {{assignee}}]]\n    [[AND EXISTS (\n      SELECT 1 FROM issue_sprint_history ish\n      WHERE ish.issue_id = i.issue_id\n        AND ish.sprint_id = {{sprint}}\n    )]]\n)\nSELECT \n  ROUND(\n    (COUNT(DISTINCT r.issue_id)::FLOAT / NULLIF(COUNT(DISTINCT res.issue_id), 0)) * 100,\n    2\n  ) AS reopen_rate_pct\nFROM resolved res\nLEFT JOIN reopened r ON res.issue_id = r.issue_id"
+  },
+  "assignee_throughput": {
+    "name": "Assignee Throughput (14 Days)",
+    "description": "Number of issues resolved per assignee in the last 14 days",
+    "sql": "SELECT \n  i.assignee_id,\n  i.assignee_name,\n  COUNT(*) AS resolved_count\nFROM issues i\nINNER JOIN changelogs c ON i.issue_id = c.issue_id\nWHERE c.field = 'status'\n  AND c.to_val IN ('Done', 'Resolved', 'Closed')\n  AND c.at >= NOW() - INTERVAL '14 days'\n  [[AND i.project = {{project}}]]\n  [[AND i.assignee_id = {{assignee}}]]\n  [[AND EXISTS (\n    SELECT 1 FROM issue_sprint_history ish\n    WHERE ish.issue_id = i.issue_id\n      AND ish.sprint_id = {{sprint}}\n  )]]\nGROUP BY i.assignee_id, i.assignee_name\nORDER BY resolved_count DESC"
+  },
+  "stalled_tickets": {
+    "name": "Stalled Tickets by Assignee",
+    "description": "Count of unresolved issues with no updates for 7+ days, by assignee",
+    "sql": "SELECT \n  i.assignee_id,\n  i.assignee_name,\n  COUNT(DISTINCT i.issue_id) AS stalled_count\nFROM issues i\nLEFT JOIN changelogs c ON i.issue_id = c.issue_id\nWHERE i.resolution IS NULL\n  [[AND i.project = {{project}}]]\n  [[AND i.assignee_id = {{assignee}}]]\n  [[AND EXISTS (\n    SELECT 1 FROM issue_sprint_history ish\n    WHERE ish.issue_id = i.issue_id\n      AND ish.sprint_id = {{sprint}}\n  )]]\nGROUP BY i.issue_id, i.assignee_id, i.assignee_name\nHAVING COALESCE(MAX(c.at), i.created_at) < NOW() - INTERVAL '7 days'"
+  },
+  "blocked_issues": {
+    "name": "Currently Blocked Issues",
+    "description": "Issues currently in Blocked status",
+    "sql": "SELECT \n  i.issue_id,\n  i.summary,\n  i.assignee_name,\n  i.priority,\n  i.updated_at,\n  EXTRACT(DAY FROM (NOW() - i.updated_at))::integer AS days_blocked\nFROM issues i\nWHERE i.status = 'Blocked'\n  [[AND i.project = {{project}}]]\n  [[AND i.assignee_id = {{assignee}}]]\n  [[AND EXISTS (\n    SELECT 1 FROM issue_sprint_history ish\n    WHERE ish.issue_id = i.issue_id\n      AND ish.sprint_id = {{sprint}}\n  )]]\nORDER BY i.updated_at ASC"
+  },
+  "longest_blocked": {
+    "name": "Top 10 Longest-Blocked Issues",
+    "description": "Issues with the most total time spent in Blocked status",
+    "sql": "WITH status_periods AS (\n  SELECT \n    c.issue_id,\n    c.at AS start_time,\n    LEAD(c.at) OVER (PARTITION BY c.issue_id ORDER BY c.at) AS end_time,\n    c.to_val AS status\n  FROM changelogs c\n  INNER JOIN issues i ON c.issue_id = i.issue_id\n  WHERE c.field = 'status'\n    [[AND i.project = {{project}}]]\n    [[AND i.assignee_id = {{assignee}}]]\n    [[AND EXISTS (\n      SELECT 1 FROM issue_sprint_history ish\n      WHERE ish.issue_id = i.issue_id\n        AND ish.sprint_id = {{sprint}}\n    )]]\n),\nblocked_times AS (\n  SELECT \n    issue_id,\n    SUM(EXTRACT(EPOCH FROM (COALESCE(end_time, NOW()) - start_time)) / 3600) AS total_blocked_hours\n  FROM status_periods\n  WHERE status = 'Blocked'\n  GROUP BY issue_id\n)\nSELECT \n  i.issue_id,\n  i.summary,\n  i.status,\n  i.assignee_name,\n  i.priority,\n  ROUND(bt.total_blocked_hours::numeric, 2) AS total_blocked_hours,\n  ROUND((bt.total_blocked_hours / 24.0)::numeric, 1) AS total_blocked_days\nFROM blocked_times bt\nINNER JOIN issues i ON bt.issue_id = i.issue_id\nORDER BY bt.total_blocked_hours DESC\nLIMIT 10"
+  }
+}

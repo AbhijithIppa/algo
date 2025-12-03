@@ -6,14 +6,18 @@ and other API routes for the JIRA connector service.
 """
 
 import logging
-from typing import Dict, Any
-from fastapi import FastAPI, Request, HTTPException, status, Header
+import uuid
+from typing import Dict, Any, Optional
+from datetime import datetime
+from fastapi import FastAPI, Request, HTTPException, status, Header, BackgroundTasks
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
+from pydantic import BaseModel
 
 from src.connector.config import load_config_from_env
 from src.connector.client import JiraClient
 from src.connector.webhook import WebhookHandler, WebhookSignatureError
+from src.connector.backfill import BackfillService
 from src.storage.analytics_store import AnalyticsStore
 from src.storage.db import get_db
 
@@ -30,6 +34,10 @@ config = None
 jira_client = None
 webhook_handler = None
 analytics_store = None
+backfill_service = None
+
+# Track background tasks
+background_tasks_status: Dict[str, Dict[str, Any]] = {}
 
 
 @asynccontextmanager
@@ -39,7 +47,7 @@ async def lifespan(app: FastAPI):
     
     Handles startup and shutdown of resources.
     """
-    global config, jira_client, webhook_handler, analytics_store
+    global config, jira_client, webhook_handler, analytics_store, backfill_service
     
     # Startup
     logger.info("Starting JIRA Analytics API...")
@@ -69,6 +77,14 @@ async def lifespan(app: FastAPI):
         )
         logger.info("Webhook handler initialized")
         
+        # Initialize backfill service
+        backfill_service = BackfillService(
+            config=config,
+            client=jira_client,
+            store=analytics_store
+        )
+        logger.info("Backfill service initialized")
+        
         logger.info("JIRA Analytics API started successfully")
         
     except Exception as e:
@@ -79,6 +95,10 @@ async def lifespan(app: FastAPI):
     
     # Shutdown
     logger.info("Shutting down JIRA Analytics API...")
+    
+    if backfill_service:
+        await backfill_service.close()
+        logger.info("Backfill service closed")
     
     if jira_client:
         await jira_client.close()
@@ -354,6 +374,179 @@ async def get_checkpoint(project: str):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e)
         )
+
+
+# Request models
+class BackfillRequest(BaseModel):
+    """Request model for backfill endpoint."""
+    project: Optional[str] = None
+    jql_filter: Optional[str] = None
+    start_at: int = 0
+
+
+async def _run_backfill_task(
+    task_id: str,
+    project: Optional[str] = None,
+    jql_filter: Optional[str] = None,
+    start_at: int = 0
+):
+    """
+    Background task to run backfill operation.
+    
+    Args:
+        task_id: Unique identifier for this task
+        project: Optional specific project to backfill (None = all projects)
+        jql_filter: Optional JQL filter to apply
+        start_at: Starting index for pagination
+    """
+    global background_tasks_status
+    
+    try:
+        # Update task status to running
+        background_tasks_status[task_id] = {
+            "status": "running",
+            "project": project,
+            "started_at": datetime.now().isoformat(),
+            "progress": None,
+            "error": None
+        }
+        
+        logger.info(f"Starting backfill task {task_id} for project: {project or 'all'}")
+        
+        # Run backfill
+        if project:
+            # Backfill specific project
+            result = await backfill_service.backfill_project(
+                project_key=project.upper(),
+                jql_filter=jql_filter,
+                start_at=start_at
+            )
+        else:
+            # Backfill all configured projects
+            result = await backfill_service.backfill_all_projects()
+        
+        # Update task status to completed
+        background_tasks_status[task_id] = {
+            "status": "completed",
+            "project": project,
+            "started_at": background_tasks_status[task_id]["started_at"],
+            "completed_at": datetime.now().isoformat(),
+            "result": result,
+            "error": None
+        }
+        
+        logger.info(f"Backfill task {task_id} completed successfully")
+        
+    except Exception as e:
+        # Update task status to failed
+        error_msg = str(e)
+        logger.error(f"Backfill task {task_id} failed: {error_msg}", exc_info=True)
+        
+        background_tasks_status[task_id] = {
+            "status": "failed",
+            "project": project,
+            "started_at": background_tasks_status[task_id].get("started_at"),
+            "failed_at": datetime.now().isoformat(),
+            "error": error_msg
+        }
+
+
+@app.post("/backfill")
+async def trigger_backfill(
+    request: BackfillRequest,
+    background_tasks: BackgroundTasks
+):
+    """
+    Trigger manual backfill operation as a background task.
+    
+    This endpoint initiates a backfill operation that runs in the background,
+    allowing the API to remain responsive. The backfill will:
+    - Fetch historical JIRA data for specified project(s)
+    - Normalize and store issues, changelogs, comments, and sprint history
+    - Update checkpoints after each page
+    - Provide progress tracking
+    
+    Args:
+        request: BackfillRequest with optional project, jql_filter, and start_at
+        background_tasks: FastAPI background tasks manager
+        
+    Returns:
+        JSON response with task ID and status URL
+        
+    Requirements: 3.1, 3.5
+    """
+    try:
+        # Validate project if specified
+        if request.project:
+            project_upper = request.project.upper()
+            if project_upper not in config.projects:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Project {project_upper} not in configured projects: {config.projects}"
+                )
+        
+        # Generate unique task ID
+        task_id = f"backfill_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:8]}"
+        
+        # Add background task
+        background_tasks.add_task(
+            _run_backfill_task,
+            task_id=task_id,
+            project=request.project,
+            jql_filter=request.jql_filter,
+            start_at=request.start_at
+        )
+        
+        # Initialize task status
+        background_tasks_status[task_id] = {
+            "status": "queued",
+            "project": request.project,
+            "queued_at": datetime.now().isoformat()
+        }
+        
+        logger.info(
+            f"Backfill task {task_id} queued: "
+            f"project={request.project or 'all'}, "
+            f"jql_filter={request.jql_filter}, "
+            f"start_at={request.start_at}"
+        )
+        
+        return {
+            "status": "queued",
+            "task_id": task_id,
+            "project": request.project or "all",
+            "message": "Backfill task queued successfully",
+            "status_url": f"/backfill/status/{task_id}"
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error queuing backfill task: {e}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e)
+        )
+
+
+@app.get("/backfill/status/{task_id}")
+async def get_backfill_status(task_id: str):
+    """
+    Get status of a backfill task.
+    
+    Args:
+        task_id: Task identifier returned from POST /backfill
+        
+    Returns:
+        Task status information
+    """
+    if task_id not in background_tasks_status:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task {task_id} not found"
+        )
+    
+    return background_tasks_status[task_id]
 
 
 if __name__ == "__main__":
