@@ -56,7 +56,7 @@
   - **Property 1: Issue data completeness**
   - **Validates: Requirements 1.2, 1.3, 1.4, 1.5, 1.6**
 
-- [ ] 6. Implement normalization layer
+- [x] 6. Implement normalization layer
   - Create NormalizedIssue Pydantic model and related types (User, ChangelogEntry, Comment, SprintEntry, Version, IssueLink)
   - Implement normalize_issue() function to transform raw JIRA JSON
   - Implement extract_changelog() to parse changelog history
