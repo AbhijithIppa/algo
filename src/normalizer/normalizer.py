@@ -21,6 +21,47 @@ from .models import (
 logger = logging.getLogger(__name__)
 
 
+def extract_text_from_adf(adf_content: Any) -> str:
+    """
+    Extract plain text from Atlassian Document Format (ADF).
+    
+    Args:
+        adf_content: ADF content (can be string or dict)
+        
+    Returns:
+        Plain text string
+    """
+    if not adf_content:
+        return ''
+    
+    # If already a string, return it
+    if isinstance(adf_content, str):
+        return adf_content
+    
+    # If it's a dict (ADF format), extract text
+    if isinstance(adf_content, dict):
+        text_parts = []
+        
+        def extract_text(node):
+            if isinstance(node, dict):
+                # If node has text, add it
+                if 'text' in node:
+                    text_parts.append(node['text'])
+                
+                # Recursively process content
+                if 'content' in node and isinstance(node['content'], list):
+                    for child in node['content']:
+                        extract_text(child)
+            elif isinstance(node, list):
+                for item in node:
+                    extract_text(item)
+        
+        extract_text(adf_content)
+        return ' '.join(text_parts)
+    
+    return str(adf_content)
+
+
 def parse_timestamp(timestamp_str: Optional[str]) -> Optional[datetime]:
     """
     Parse a JIRA timestamp string into a datetime object.
@@ -153,7 +194,7 @@ def extract_comments(raw_comments: Optional[Dict[str, Any]]) -> List[Comment]:
                     logger.warning(f"Skipping comment {comment_id} with invalid timestamp")
                     continue
                 
-                body = comment_data.get('body', '')
+                body = extract_text_from_adf(comment_data.get('body', ''))
                 
                 comment = Comment(
                     id=comment_id,
@@ -363,7 +404,7 @@ def normalize_issue(raw_jira_issue: Dict[str, Any]) -> NormalizedIssue:
         issue_type = issue_type_data.get('name', 'Unknown')
         
         summary = fields.get('summary', '')
-        description = fields.get('description', '')
+        description = extract_text_from_adf(fields.get('description', ''))
         
         status_data = fields.get('status', {})
         status = status_data.get('name', 'Unknown')

@@ -172,6 +172,7 @@ class JiraClient:
         # Default fields to fetch (all core fields as per requirements)
         if fields is None:
             fields = [
+                'project',
                 'summary',
                 'description',
                 'status',

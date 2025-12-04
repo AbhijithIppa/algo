@@ -121,9 +121,16 @@ class BackfillService:
                 expand=['changelog']
             )
             
+            # Get total from response - handle both 'total' and actual issues count
             stats['total_issues'] = first_page.get('total', 0)
+            issues_in_page = len(first_page.get('issues', []))
             
-            if stats['total_issues'] == 0:
+            # If total is 0 but we have issues, use the issues count
+            if stats['total_issues'] == 0 and issues_in_page > 0:
+                logger.warning(f"API returned total=0 but found {issues_in_page} issues. Using actual count.")
+                stats['total_issues'] = issues_in_page
+            
+            if stats['total_issues'] == 0 and issues_in_page == 0:
                 logger.info(f"No issues found for project {project_key}")
                 return stats
             

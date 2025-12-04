@@ -161,7 +161,7 @@ class AnalyticsStore:
             ) VALUES (
                 %s, %s, %s, %s, %s, %s, %s
             )
-            ON CONFLICT ON CONSTRAINT idx_changelogs_unique DO NOTHING
+            ON CONFLICT (issue_id, at, field, COALESCE(from_val, ''), COALESCE(to_val, '')) DO NOTHING
         """
         
         params_list = [
