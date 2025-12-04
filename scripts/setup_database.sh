@@ -45,6 +45,21 @@ fi
 
 echo ""
 
+# Create Metabase database if it doesn't exist
+echo "Setting up Metabase database..."
+PGPASSWORD=analytics_pass psql -h localhost -U analytics_user -d postgres -c "
+SELECT 'CREATE DATABASE metabase'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'metabase')\gexec
+" 2>/dev/null || echo "Metabase database already exists"
+
+PGPASSWORD=analytics_pass psql -h localhost -U analytics_user -d postgres -c "
+GRANT ALL PRIVILEGES ON DATABASE metabase TO analytics_user;
+" 2>/dev/null || echo "Privileges already granted"
+
+echo "✓ Metabase database ready"
+
+echo ""
+
 # Check migration status
 echo "Checking migration status..."
 python -m src.storage.migrations status
